@@ -36,6 +36,25 @@ const LANGUAGE_LEVELS = ['Débutant', 'Intermédiaire', 'Avancé', 'Courant', 'L
 
 type Step = 'cv' | 'design' | 'preview' | 'jobs';
 
+// Shared section header for every card in the CV builder — an icon badge +
+// an editorial (Fraunces) title, replacing the plain bold-black "<Icon/>Text"
+// pattern every card used before. Defined at module scope (not inside the
+// page component) so it isn't recreated — and every input inside these
+// cards doesn't lose focus — on each keystroke-driven re-render.
+function SecHead({ icon, children, note, mb = '1.25rem' }: { icon: IconName; children: React.ReactNode; note?: React.ReactNode; mb?: string }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', marginBottom: mb }}>
+      <div style={{ width: 34, height: 34, borderRadius: '10px', flexShrink: 0, background: '#eff6ff', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <Icon name={icon} size={17} color="#2563eb" />
+      </div>
+      <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.05rem', fontWeight: 600, color: '#111827', margin: 0, letterSpacing: '-0.005em' }}>
+        {children}
+        {note && <span style={{ fontFamily: 'var(--font-sans)', fontSize: '0.72rem', fontWeight: 600, color: '#9ca3af', marginLeft: '0.5rem' }}>{note}</span>}
+      </h2>
+    </div>
+  );
+}
+
 function computeMatchScore(cv: { skills: string[]; experience: string; educationLevel?: string; languages?: string[] }, job: any): number {
   return computeMatch(cv, job).total;
 }
@@ -788,7 +807,7 @@ export default function CandidateUpload() {
         <Link href="/candidate" style={{ color: '#6b7280', fontSize: '0.8rem', fontWeight: 600, textDecoration: 'none', display: 'inline-block', marginBottom: '1rem' }}>← Dashboard</Link>
 
         {/* ── Step bar ── */}
-        <div style={{ display: 'flex', alignItems: 'center', marginBottom: '2rem', background: 'white', borderRadius: '14px', padding: '1.25rem 2rem', border: '1.5px solid #e5e7eb' }}>
+        <div style={{ display: 'flex', alignItems: 'center', marginBottom: '2rem', background: 'white', borderRadius: '14px', padding: '1.25rem 2rem', border: '1px solid #e5e7eb', boxShadow: '0 1px 3px rgba(10,31,92,0.04), 0 8px 24px rgba(10,31,92,0.05)' }}>
           {STEPS.map((s, i) => {
             const active = s.key === step;
             const done = STEPS.findIndex(x => x.key === step) > i;
@@ -797,22 +816,23 @@ export default function CandidateUpload() {
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
                   <div style={{
                     width: 36, height: 36, borderRadius: '50%', flexShrink: 0,
-                    background: done ? '#10b981' : active ? '#2563eb' : '#f3f4f6',
+                    background: done ? '#10b981' : active ? 'linear-gradient(135deg, #2563eb, #1a3a8f)' : '#f3f4f6',
                     color: done || active ? 'white' : '#9ca3af',
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    fontWeight: 800, fontSize: done ? '1rem' : '0.9rem',
-                    boxShadow: active ? '0 0 0 4px #eff6ff' : 'none',
+                    fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: done ? '1.05rem' : '0.95rem',
+                    boxShadow: active ? '0 0 0 4px #eff6ff, 0 4px 10px rgba(37,99,235,0.25)' : 'none',
                     transition: 'all 0.3s',
                   }}>
                     {done ? '✓' : s.n}
                   </div>
                   <div>
                     <div style={{ fontSize: '0.72rem', color: active ? '#2563eb' : done ? '#10b981' : '#9ca3af', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Étape {s.n}</div>
-                    <div style={{ fontSize: '0.88rem', fontWeight: active ? 700 : 500, color: active ? '#111827' : done ? '#374151' : '#9ca3af' }}>{s.label}</div>
+                    <div style={{ fontFamily: 'var(--font-display)', fontSize: '0.92rem', fontWeight: active ? 600 : 500, color: active ? '#111827' : done ? '#374151' : '#9ca3af' }}>{s.label}</div>
                   </div>
                 </div>
                 {i < STEPS.length - 1 && (
-                  <div style={{ flex: 1, height: 2, background: done ? '#10b981' : '#e5e7eb', margin: '0 1rem', borderRadius: 1, transition: 'background 0.3s' }} />
+                  <div style={{ flex: 1, height: 3, margin: '0 1rem', borderRadius: 2, transition: 'background 0.3s',
+                    background: done ? 'linear-gradient(90deg, #10b981, #10b981)' : '#e5e7eb' }} />
                 )}
               </div>
             );
@@ -949,7 +969,7 @@ export default function CandidateUpload() {
                 {/* CV content language — independent of the app's own (French) UI */}
                 <div style={{ background: 'white', borderRadius: '14px', padding: '1.25rem 1.5rem', border: '1.5px solid #e5e7eb', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
                   <div>
-                    <h2 style={{ fontSize: '0.95rem', fontWeight: 700, color: '#111827', display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.2rem' }}><Icon name="globe" size={16}/>Langue du CV</h2>
+                    <SecHead icon="globe" mb="0.2rem">Langue du CV</SecHead>
                     <p style={{ fontSize: '0.78rem', color: '#6b7280' }}>Le contenu de votre CV sera rédigé dans cette langue (indépendant de la langue de ce site).</p>
                   </div>
                   <div style={{ display: 'flex', gap: '0.4rem' }}>
@@ -960,8 +980,8 @@ export default function CandidateUpload() {
                 </div>
 
                 {/* Personal info */}
-                <div style={{ background: 'white', borderRadius: '14px', padding: '1.5rem', border: '1.5px solid #e5e7eb' }}>
-                  <h2 style={{ fontSize: '1rem', fontWeight: 700, color: '#111827', marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}><Icon name="user" size={17}/>Informations personnelles</h2>
+                <div style={{ background: 'white', borderRadius: '14px', padding: '1.5rem', border: '1px solid #e5e7eb', boxShadow: '0 1px 3px rgba(10,31,92,0.04), 0 8px 24px rgba(10,31,92,0.05)' }}>
+                  <SecHead icon="user">Informations personnelles</SecHead>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: '1rem' }}>
                     {[
                       { label: 'Nom complet', val: name, set: setName, ph: 'Votre nom complet' },
@@ -989,8 +1009,8 @@ export default function CandidateUpload() {
                 </div>
 
                 {/* Links — LinkedIn, portfolio, GitHub (relevant for tech/dev profiles) */}
-                <div style={{ background: 'white', borderRadius: '14px', padding: '1.5rem', border: '1.5px solid #e5e7eb' }}>
-                  <h2 style={{ fontSize: '1rem', fontWeight: 700, color: '#111827', marginBottom: '0.3rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}><Icon name="globe" size={17}/>Liens professionnels <span style={{ fontSize: '0.72rem', fontWeight: 600, color: '#9ca3af' }}>(optionnel)</span></h2>
+                <div style={{ background: 'white', borderRadius: '14px', padding: '1.5rem', border: '1px solid #e5e7eb', boxShadow: '0 1px 3px rgba(10,31,92,0.04), 0 8px 24px rgba(10,31,92,0.05)' }}>
+                  <SecHead icon="globe" mb="0.3rem" note="(optionnel)">Liens professionnels</SecHead>
                   <p style={{ fontSize: '0.78rem', color: '#6b7280', marginBottom: '1rem' }}>Laissez un champ vide pour qu'il n'apparaisse pas sur le CV.</p>
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: '1rem' }}>
                     <div><label style={lbl}>LinkedIn</label><input value={linkedin} onChange={e => setLinkedin(e.target.value)} placeholder="linkedin.com/in/votrenom" style={inp} /></div>
@@ -1000,8 +1020,8 @@ export default function CandidateUpload() {
                 </div>
 
                 {/* Optional Moroccan-market personal details — blank = hidden on the CV */}
-                <div style={{ background: 'white', borderRadius: '14px', padding: '1.5rem', border: '1.5px solid #e5e7eb' }}>
-                  <h2 style={{ fontSize: '1rem', fontWeight: 700, color: '#111827', marginBottom: '0.3rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}><Icon name="id-card" size={17}/>Détails complémentaires <span style={{ fontSize: '0.72rem', fontWeight: 600, color: '#9ca3af' }}>(optionnel)</span></h2>
+                <div style={{ background: 'white', borderRadius: '14px', padding: '1.5rem', border: '1px solid #e5e7eb', boxShadow: '0 1px 3px rgba(10,31,92,0.04), 0 8px 24px rgba(10,31,92,0.05)' }}>
+                  <SecHead icon="id-card" mb="0.3rem" note="(optionnel)">Détails complémentaires</SecHead>
                   <p style={{ fontSize: '0.78rem', color: '#6b7280', marginBottom: '1rem' }}>
                     Laissez un champ vide pour qu'il n'apparaisse pas sur le CV. Il est recommandé de masquer la date de naissance et la situation familiale pour les candidatures auprès de multinationales.
                   </p>
@@ -1022,8 +1042,8 @@ export default function CandidateUpload() {
                 </div>
 
                 {/* Experience + Sector */}
-                <div style={{ background: 'white', borderRadius: '14px', padding: '1.5rem', border: '1.5px solid #e5e7eb' }}>
-                  <h2 style={{ fontSize: '1rem', fontWeight: 700, color: '#111827', marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}><Icon name="briefcase" size={17}/>Expérience & Secteur</h2>
+                <div style={{ background: 'white', borderRadius: '14px', padding: '1.5rem', border: '1px solid #e5e7eb', boxShadow: '0 1px 3px rgba(10,31,92,0.04), 0 8px 24px rgba(10,31,92,0.05)' }}>
+                  <SecHead icon="briefcase">Expérience & Secteur</SecHead>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                     <div>
                       <label style={lbl}>Niveau d'expérience</label>
@@ -1053,9 +1073,9 @@ export default function CandidateUpload() {
                 </div>
 
                 {/* Summary */}
-                <div style={{ background: 'white', borderRadius: '14px', padding: '1.5rem', border: '1.5px solid #e5e7eb' }}>
+                <div style={{ background: 'white', borderRadius: '14px', padding: '1.5rem', border: '1px solid #e5e7eb', boxShadow: '0 1px 3px rgba(10,31,92,0.04), 0 8px 24px rgba(10,31,92,0.05)' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-                    <h2 style={{ fontSize: '1rem', fontWeight: 700, color: '#111827', display: 'flex', alignItems: 'center', gap: '0.4rem' }}><Icon name="file-text" size={17}/>Profil professionnel</h2>
+                    <SecHead icon="file-text" mb="0">Profil professionnel</SecHead>
                     <button onClick={enhanceSummary} disabled={enhancing} style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', padding: '0.45rem 1rem', borderRadius: '8px', background: enhancing ? '#f3f4f6' : '#eff6ff', color: enhancing ? '#9ca3af' : '#2563eb', border: '1.5px solid #bfdbfe', fontSize: '0.82rem', fontWeight: 700, cursor: 'pointer' }}>
                       {enhancing ? <><Icon name="refresh" size={14}/>Rédaction…</> : <><Icon name="sparkles" size={14}/>Générer avec l'Expert RH</>}
                     </button>
@@ -1064,9 +1084,9 @@ export default function CandidateUpload() {
                 </div>
 
                 {/* Work */}
-                <div style={{ background: 'white', borderRadius: '14px', padding: '1.5rem', border: '1.5px solid #e5e7eb' }}>
+                <div style={{ background: 'white', borderRadius: '14px', padding: '1.5rem', border: '1px solid #e5e7eb', boxShadow: '0 1px 3px rgba(10,31,92,0.04), 0 8px 24px rgba(10,31,92,0.05)' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
-                    <h2 style={{ fontSize: '1rem', fontWeight: 700, color: '#111827', display: 'flex', alignItems: 'center', gap: '0.4rem' }}><Icon name="building" size={17}/>Expériences professionnelles</h2>
+                    <SecHead icon="building" mb="0">Expériences professionnelles</SecHead>
                     {work.length < 4 && <button onClick={() => setWork(p => [...p, { company: '', title: '', city: '', startDate: '', endDate: '', description: '' }])} style={{ fontSize: '0.8rem', color: '#2563eb', fontWeight: 600, background: 'none', border: 'none', cursor: 'pointer' }}>+ Ajouter</button>}
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
@@ -1094,9 +1114,9 @@ export default function CandidateUpload() {
                 </div>
 
                 {/* Education */}
-                <div style={{ background: 'white', borderRadius: '14px', padding: '1.5rem', border: '1.5px solid #e5e7eb' }}>
+                <div style={{ background: 'white', borderRadius: '14px', padding: '1.5rem', border: '1px solid #e5e7eb', boxShadow: '0 1px 3px rgba(10,31,92,0.04), 0 8px 24px rgba(10,31,92,0.05)' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
-                    <h2 style={{ fontSize: '1rem', fontWeight: 700, color: '#111827', display: 'flex', alignItems: 'center', gap: '0.4rem' }}><Icon name="graduation-cap" size={17}/>Formation</h2>
+                    <SecHead icon="graduation-cap" mb="0">Formation</SecHead>
                     {education.length < 4 && <button onClick={() => setEducation(p => [...p, { degree: '', institution: '', year: '' }])} style={{ fontSize: '0.8rem', color: '#2563eb', fontWeight: 600, background: 'none', border: 'none', cursor: 'pointer' }}>+ Ajouter</button>}
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
@@ -1123,9 +1143,9 @@ export default function CandidateUpload() {
                 </div>
 
                 {/* Skills */}
-                <div style={{ background: 'white', borderRadius: '14px', padding: '1.5rem', border: '1.5px solid #e5e7eb' }}>
+                <div style={{ background: 'white', borderRadius: '14px', padding: '1.5rem', border: '1px solid #e5e7eb', boxShadow: '0 1px 3px rgba(10,31,92,0.04), 0 8px 24px rgba(10,31,92,0.05)' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-                    <h2 style={{ fontSize: '1rem', fontWeight: 700, color: '#111827', display: 'flex', alignItems: 'center', gap: '0.4rem' }}><Icon name="zap" size={17}/>Compétences</h2>
+                    <SecHead icon="zap" mb="0">Compétences</SecHead>
                     <button onClick={suggestSkillsAI} disabled={suggestingSkills} style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', padding: '0.45rem 1rem', borderRadius: '8px', background: suggestingSkills ? '#f3f4f6' : '#eff6ff', color: suggestingSkills ? '#9ca3af' : '#2563eb', border: '1.5px solid #bfdbfe', fontSize: '0.82rem', fontWeight: 700, cursor: 'pointer' }}>
                       {suggestingSkills ? <><Icon name="refresh" size={14}/>Suggestions…</> : <><Icon name="sparkles" size={14}/>Suggérer (Expert RH)</>}
                     </button>
@@ -1149,8 +1169,8 @@ export default function CandidateUpload() {
                 </div>
 
                 {/* Languages */}
-                <div style={{ background: 'white', borderRadius: '14px', padding: '1.5rem', border: '1.5px solid #e5e7eb' }}>
-                  <h2 style={{ fontSize: '1rem', fontWeight: 700, color: '#111827', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}><Icon name="globe" size={17}/>Langues</h2>
+                <div style={{ background: 'white', borderRadius: '14px', padding: '1.5rem', border: '1px solid #e5e7eb', boxShadow: '0 1px 3px rgba(10,31,92,0.04), 0 8px 24px rgba(10,31,92,0.05)' }}>
+                  <SecHead icon="globe" mb="1rem">Langues</SecHead>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
                     {LANGUAGES.map(l => (
                       <button key={l} onClick={() => toggleLanguage(l)} style={{ padding: '0.35rem 0.9rem', borderRadius: '9999px', fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer', background: languages.includes(l) ? '#065f46' : '#f0fdf4', color: languages.includes(l) ? 'white' : '#065f46', border: `1.5px solid ${languages.includes(l) ? '#065f46' : '#bbf7d0'}` }}>
@@ -1184,8 +1204,8 @@ export default function CandidateUpload() {
                 </div>
 
                 {/* Certifications */}
-                <div style={{ background: 'white', borderRadius: '14px', padding: '1.5rem', border: '1.5px solid #e5e7eb' }}>
-                  <h2 style={{ fontSize: '1rem', fontWeight: 700, color: '#111827', marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}><Icon name="award" size={17}/>Certifications <span style={{ fontSize: '0.72rem', fontWeight: 400, color: '#6b7280' }}>recommandées ou obtenues</span></h2>
+                <div style={{ background: 'white', borderRadius: '14px', padding: '1.5rem', border: '1px solid #e5e7eb', boxShadow: '0 1px 3px rgba(10,31,92,0.04), 0 8px 24px rgba(10,31,92,0.05)' }}>
+                  <SecHead icon="award" mb="0.75rem" note="recommandées ou obtenues">Certifications</SecHead>
                   <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.65rem' }}>
                     <input id="certIn" placeholder="PMP, AWS, CIMA…" onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); const v = (e.target as HTMLInputElement).value.trim(); if (v && !certifications.includes(v)) { setCertifications(p => [...p, v]); (e.target as HTMLInputElement).value = ''; } } }} style={{ ...inp, flex: 1 }} />
                     <button onClick={() => { const el = document.getElementById('certIn') as HTMLInputElement; const v = el?.value.trim(); if (v && !certifications.includes(v)) { setCertifications(p => [...p, v]); el.value = ''; } }} style={{ padding: '0.6rem 1.1rem', borderRadius: '8px', background: '#2563eb', color: 'white', border: 'none', fontWeight: 600, cursor: 'pointer' }}>+</button>
@@ -1200,8 +1220,8 @@ export default function CandidateUpload() {
                 </div>
 
                 {/* Interests */}
-                <div style={{ background: 'white', borderRadius: '14px', padding: '1.5rem', border: '1.5px solid #e5e7eb' }}>
-                  <h2 style={{ fontSize: '1rem', fontWeight: 700, color: '#111827', marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}><Icon name="heart" size={17}/>Centres d'intérêt <span style={{ fontSize: '0.72rem', fontWeight: 400, color: '#6b7280' }}>(optionnel)</span></h2>
+                <div style={{ background: 'white', borderRadius: '14px', padding: '1.5rem', border: '1px solid #e5e7eb', boxShadow: '0 1px 3px rgba(10,31,92,0.04), 0 8px 24px rgba(10,31,92,0.05)' }}>
+                  <SecHead icon="heart" mb="0.75rem" note="(optionnel)">Centres d'intérêt</SecHead>
                   <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '0.65rem' }}>
                     <input id="interestIn" placeholder="Lecture, Football, Bénévolat…" onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); const v = (e.target as HTMLInputElement).value.trim(); if (v && !interests.includes(v)) { setInterests(p => [...p, v]); (e.target as HTMLInputElement).value = ''; } } }} style={{ ...inp, flex: 1 }} />
                     <button onClick={() => { const el = document.getElementById('interestIn') as HTMLInputElement; const v = el?.value.trim(); if (v && !interests.includes(v)) { setInterests(p => [...p, v]); el.value = ''; } }} style={{ padding: '0.6rem 1.1rem', borderRadius: '8px', background: '#2563eb', color: 'white', border: 'none', fontWeight: 600, cursor: 'pointer' }}>+</button>
