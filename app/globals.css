@@ -38,18 +38,33 @@
   --success: #10b981;
   --warning: #f59e0b;
   --danger:  #ef4444;
+
+  /* Warm accent — Moroccan terracotta/zellige, used sparingly against the
+     blue scale so the brand isn't a single default-blue SaaS palette. */
+  --terracotta-600: #c2552e;
+  --terracotta-500: #d9703f;
+  --terracotta-100: #fbe8dd;
+  --sand-50: #fdf8f2;
+
+  /* Type pairing: Fraunces (editorial display serif, headlines only) +
+     Sora (geometric sans, everything else) — set as next/font CSS vars
+     on <html> in layout.tsx. */
+  --font-sans: 'Sora', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-display: 'Fraunces', Georgia, serif;
 }
 
 html { scroll-behavior: smooth; }
 
 body {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: var(--font-sans);
   background: var(--gray-50);
   color: var(--gray-900);
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   font-size: 14px;
 }
+
+.font-display { font-family: var(--font-display); }
 
 a { text-decoration: none; color: inherit; }
 
