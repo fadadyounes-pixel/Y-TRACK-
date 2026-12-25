@@ -2,27 +2,27 @@ import Link from 'next/link';
 import Logo from '../components/Logo';
 import Icon, { type IconName } from '../components/Icon';
 
-const ROLES: { label: string; badgeBg: string; badgeText: string; icon: IconName; title: string; desc: string }[] = [
+const ROLES: { label: string; accent: string; accentSoft: string; icon: IconName; title: string; desc: string }[] = [
   {
     label: 'Candidate',
-    badgeBg: '#eff6ff',
-    badgeText: '#1d4ed8',
+    accent: '#2563eb',
+    accentSoft: '#eff6ff',
     icon: 'graduation-cap',
     title: 'Build your CV, find your match',
     desc: 'Upload your CV, get an instant match score against open positions, and track every application in one place.',
   },
   {
     label: 'Coordinator',
-    badgeBg: '#ecfdf5',
-    badgeText: '#047857',
+    accent: '#047857',
+    accentSoft: '#ecfdf5',
     icon: 'briefcase',
     title: 'Post jobs, screen with an HR Expert',
     desc: 'Manage job offers, review incoming CVs, and let HR Expert-assisted matching surface your strongest candidates first.',
   },
   {
     label: 'Admin',
-    badgeBg: '#fef3c7',
-    badgeText: '#92400e',
+    accent: '#c2552e',
+    accentSoft: '#fbe8dd',
     icon: 'settings',
     title: 'Oversee the whole pipeline',
     desc: 'Manage coordinator accounts, monitor platform-wide stats, and keep the recruitment pipeline running smoothly.',
@@ -35,74 +35,126 @@ const STATS = [
   { icon: 'shield-check' as IconName, label: 'Built for the Moroccan market' },
 ];
 
-function HeroGraphic() {
+/** Low-opacity 8-point zellige star, used as a watermark — not a cliché blurred gradient blob. */
+function ZelligeStar({ size = 420, opacity = 0.07, color = '#ffffff' }: { size?: number; opacity?: number; color?: string }) {
+  const pts = Array.from({ length: 8 }, (_, i) => {
+    const a1 = (Math.PI / 4) * i;
+    const a2 = a1 + Math.PI / 8;
+    return `${50 + 50 * Math.cos(a1)},${50 + 50 * Math.sin(a1)} ${50 + 21 * Math.cos(a2)},${50 + 21 * Math.sin(a2)}`;
+  }).join(' ');
   return (
-    <svg viewBox="0 0 380 320" width="100%" height="100%" style={{ maxWidth: '420px', display: 'block' }} aria-hidden="true">
+    <svg viewBox="0 0 100 100" width={size} height={size} style={{ display: 'block' }} aria-hidden="true">
+      <polygon points={pts} fill="none" stroke={color} strokeWidth="0.6" opacity={opacity} />
+      <polygon points={pts} fill="none" stroke={color} strokeWidth="0.6" opacity={opacity} transform="rotate(22.5 50 50)" />
+    </svg>
+  );
+}
+
+/** Talent network graphic — a hub node (the TalentMap pin) linked to candidate
+ *  nodes, one carrying a match score. Deliberately not a "floating dashboard
+ *  screenshot" mockup — the pattern that makes every AI-generated SaaS hero
+ *  look the same. */
+function HeroGraphic() {
+  const nodes = [
+    { x: 300, y: 55, r: 15 },
+    { x: 345, y: 150, r: 11 },
+    { x: 330, y: 250, r: 13 },
+    { x: 255, y: 290, r: 10 },
+    { x: 95, y: 270, r: 12 },
+    { x: 60, y: 165, r: 10 },
+    { x: 110, y: 70, r: 11 },
+  ];
+  const hub = { x: 200, y: 165 };
+  return (
+    <svg viewBox="0 0 400 340" width="100%" height="100%" style={{ maxWidth: '440px', display: 'block' }} aria-hidden="true">
       <defs>
-        <linearGradient id="hg-card1" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#2563eb" />
-          <stop offset="100%" stopColor="#1a3a8f" />
-        </linearGradient>
+        <radialGradient id="hubGlow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.5" />
+          <stop offset="100%" stopColor="#38bdf8" stopOpacity="0" />
+        </radialGradient>
       </defs>
-      {/* Back card */}
-      <rect x="30" y="40" width="230" height="150" rx="16" fill="rgba(255,255,255,0.08)" stroke="rgba(255,255,255,0.18)" />
-      {/* Middle card */}
-      <rect x="55" y="70" width="230" height="150" rx="16" fill="rgba(255,255,255,0.1)" stroke="rgba(255,255,255,0.22)" />
-      {/* Front card — CV summary */}
-      <rect x="20" y="105" width="230" height="150" rx="16" fill="#ffffff" />
-      <circle cx="52" cy="137" r="14" fill="url(#hg-card1)" />
-      <rect x="76" y="128" width="90" height="8" rx="4" fill="#0a1f5c" opacity="0.85" />
-      <rect x="76" y="142" width="60" height="6" rx="3" fill="#9ca3af" />
-      <rect x="34" y="168" width="202" height="6" rx="3" fill="#e5e7eb" />
-      <rect x="34" y="182" width="202" height="6" rx="3" fill="#e5e7eb" />
-      <rect x="34" y="196" width="140" height="6" rx="3" fill="#e5e7eb" />
-      <rect x="34" y="216" width="52" height="18" rx="9" fill="#eff6ff" />
-      <rect x="94" y="216" width="52" height="18" rx="9" fill="#eff6ff" />
-      <rect x="154" y="216" width="52" height="18" rx="9" fill="#eff6ff" />
-      {/* Match badge */}
-      <circle cx="290" cy="90" r="42" fill="#ffffff" />
-      <circle cx="290" cy="90" r="42" fill="none" stroke="#38bdf8" strokeWidth="4" strokeDasharray="8 6" />
-      <text x="290" y="84" textAnchor="middle" fontSize="22" fontWeight="800" fill="#0a1f5c" fontFamily="Arial,sans-serif">96%</text>
-      <text x="290" y="102" textAnchor="middle" fontSize="9" fontWeight="700" fill="#2563eb" fontFamily="Arial,sans-serif" letterSpacing="0.5">MATCH</text>
-      {/* Connector dashes */}
-      <path d="M255 108 L262 100" stroke="rgba(255,255,255,0.4)" strokeWidth="2" strokeDasharray="4 4" />
+      <circle cx={hub.x} cy={hub.y} r="78" fill="url(#hubGlow)" />
+      {nodes.map((n, i) => (
+        <line key={i} x1={hub.x} y1={hub.y} x2={n.x} y2={n.y} stroke="rgba(255,255,255,0.22)" strokeWidth="1.4" strokeDasharray={i % 2 ? '1 5' : 'none'} />
+      ))}
+      {nodes.map((n, i) => (
+        <circle key={i} cx={n.x} cy={n.y} r={n.r} fill={i === 0 ? '#c2552e' : '#ffffff'} opacity={i === 0 ? 1 : 0.92} />
+      ))}
+      {/* Match badge on the featured candidate node */}
+      <g>
+        <circle cx={nodes[0].x} cy={nodes[0].y} r="26" fill="none" stroke="#ffffff" strokeWidth="1.5" opacity="0.5" />
+        <text x={nodes[0].x} y={nodes[0].y + 42} textAnchor="middle" fontSize="11" fontWeight="700" fill="#ffffff" fontFamily="Arial,sans-serif" letterSpacing="0.3">
+          96% match
+        </text>
+      </g>
+      {/* Hub — the TalentMap pin */}
+      <circle cx={hub.x} cy={hub.y} r="34" fill="#0a1f5c" stroke="#38bdf8" strokeWidth="2" />
+      <path
+        d={`M${hub.x} ${hub.y - 15}c-5.5 0-10 4.3-10 9.6c0 6.9 10 15.4 10 15.4s10-8.5 10-15.4c0-5.3-4.5-9.6-10-9.6z`}
+        fill="#ffffff"
+      />
+      <circle cx={hub.x} cy={hub.y - 5.4} r="3.4" fill="#0a1f5c" />
     </svg>
   );
 }
 
 export default function Home() {
   return (
-    <div style={{ minHeight: '100vh', background: '#f9fafb' }}>
+    <div style={{ minHeight: '100vh', background: 'var(--sand-50)' }}>
       {/* ── Hero ── */}
       <div style={{
-        background: 'linear-gradient(135deg, #0a1f5c 0%, #1a3a8f 100%)',
-        padding: '3.5rem 1.5rem',
+        background: 'linear-gradient(160deg, #0a1f5c 0%, #0e2a73 55%, #1a3a8f 100%)',
         position: 'relative',
         overflow: 'hidden',
       }}>
-        {/* Subtle background glow */}
-        <div style={{ position: 'absolute', top: '-120px', right: '-100px', width: '420px', height: '420px', borderRadius: '50%', background: 'radial-gradient(circle, rgba(56,189,248,0.16) 0%, transparent 70%)', pointerEvents: 'none' }} />
+        {/* Zellige watermark, top-right — replaces the generic radial-glow blob */}
+        <div style={{ position: 'absolute', top: '-90px', right: '-70px', pointerEvents: 'none' }}>
+          <ZelligeStar size={360} opacity={0.08} />
+        </div>
+        <div style={{ position: 'absolute', bottom: '-120px', left: '6%', pointerEvents: 'none' }}>
+          <ZelligeStar size={220} opacity={0.05} color="#38bdf8" />
+        </div>
 
-        <div className="container hero-grid" style={{ display: 'flex', alignItems: 'center', gap: '2.5rem', position: 'relative', zIndex: 1 }}>
-          <div className="hero-copy" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', flex: '1 1 420px', minWidth: 0 }}>
-            <Logo size="lg" variant="light" />
-            <h1 style={{
-              fontSize: '1.9rem',
-              fontWeight: 800,
-              color: '#ffffff',
-              letterSpacing: '-0.02em',
-              maxWidth: '560px',
-              margin: 0,
-              lineHeight: 1.25,
+        {/* Top nav */}
+        <div className="container" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '1.25rem 1.5rem', position: 'relative', zIndex: 2 }}>
+          <Logo size="md" variant="light" />
+          <div style={{ display: 'flex', alignItems: 'center', gap: '1.75rem', flexShrink: 0 }}>
+            <Link href="/about" className="nav-secondary" style={{ fontSize: '0.85rem', fontWeight: 600, color: 'rgba(255,255,255,0.7)', whiteSpace: 'nowrap' }}>
+              Project details
+            </Link>
+            <Link href="/login" className="btn-white" style={{ padding: '0.55rem 1.3rem', fontSize: '0.85rem', whiteSpace: 'nowrap', flexShrink: 0 }}>
+              Sign in
+            </Link>
+          </div>
+        </div>
+
+        <div className="container hero-grid" style={{ display: 'flex', alignItems: 'center', gap: '3rem', position: 'relative', zIndex: 1, padding: '2.5rem 1.5rem 4.5rem' }}>
+          <div className="hero-copy" style={{ display: 'flex', flexDirection: 'column', gap: '1.6rem', flex: '1 1 460px', minWidth: 0 }}>
+            <span style={{
+              display: 'inline-flex', alignItems: 'center', gap: '0.4rem', alignSelf: 'flex-start',
+              fontSize: '0.72rem', fontWeight: 700, color: '#93c5fd', textTransform: 'uppercase', letterSpacing: '0.12em',
+              padding: '0.35rem 0.75rem', borderRadius: '999px', border: '1px solid rgba(147,197,253,0.35)',
             }}>
-              The HR Expert-powered recruitment platform matching talent to opportunity
+              <Icon name="sparkles" size={13} color="#93c5fd" />
+              HR Expert-powered recruitment
+            </span>
+            <h1 className="font-display" style={{
+              fontSize: 'clamp(2.1rem, 4.5vw, 3.1rem)',
+              fontWeight: 600,
+              color: '#ffffff',
+              letterSpacing: '-0.01em',
+              maxWidth: '620px',
+              margin: 0,
+              lineHeight: 1.12,
+            }}>
+              Matching Moroccan talent to <em style={{ fontStyle: 'italic', color: '#f3a683' }}>opportunity</em>, not just keywords
             </h1>
             <p style={{
-              fontSize: '0.98rem',
-              color: 'rgba(255,255,255,0.7)',
+              fontSize: '1rem',
+              color: 'rgba(255,255,255,0.72)',
               maxWidth: '480px',
               margin: 0,
-              lineHeight: 1.6,
+              lineHeight: 1.65,
             }}>
               CV analysis, HR Expert-assisted candidate matching, and a full recruitment pipeline — built for candidates, coordinators, and admins alike.
             </p>
@@ -120,67 +172,71 @@ export default function Home() {
               ))}
             </div>
           </div>
-          <div className="hero-graphic" style={{ flex: '0 0 auto', display: 'flex', justifyContent: 'center', width: '100%', maxWidth: '420px' }}>
+          <div className="hero-graphic" style={{ flex: '0 0 auto', display: 'flex', justifyContent: 'center', width: '100%', maxWidth: '440px' }}>
             <HeroGraphic />
           </div>
         </div>
       </div>
 
-      {/* ── Role explainer ── */}
-      <div className="container" style={{ padding: '3rem 1.5rem 4rem' }}>
-        <p style={{
-          fontSize: '0.72rem',
-          fontWeight: 700,
-          color: '#9ca3af',
-          textTransform: 'uppercase',
-          letterSpacing: '0.08em',
-          textAlign: 'center',
-          margin: '0 0 0.5rem',
-        }}>
-          Three roles, one platform
-        </p>
-        <h2 style={{
-          fontSize: '1.4rem',
-          fontWeight: 800,
-          color: '#111827',
-          letterSpacing: '-0.02em',
-          textAlign: 'center',
-          margin: '0 0 2.5rem',
-        }}>
-          Built for every step of the hiring journey
-        </h2>
+      {/* ── Role explainer — editorial numbered list, not three identical cards ── */}
+      <div className="container" style={{ padding: '4rem 1.5rem 4.5rem' }}>
+        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '2.75rem' }}>
+          <h2 className="font-display" style={{
+            fontSize: 'clamp(1.5rem, 2.8vw, 2rem)',
+            fontWeight: 600,
+            color: '#111827',
+            letterSpacing: '-0.01em',
+            margin: 0,
+          }}>
+            Three roles, one platform
+          </h2>
+          <p style={{ fontSize: '0.85rem', color: '#9ca3af', margin: 0, maxWidth: '320px' }}>
+            Built for every step of the hiring journey — from first upload to final offer.
+          </p>
+        </div>
 
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-          gap: '1.5rem',
-        }}>
-          {ROLES.map(r => (
-            <div key={r.label} className="card">
-              <div style={{
-                width: '44px', height: '44px', borderRadius: '12px',
-                background: r.badgeBg, display: 'flex', alignItems: 'center', justifyContent: 'center',
-                marginBottom: '1rem',
+        <div style={{ display: 'flex', flexDirection: 'column' }}>
+          {ROLES.map((r, i) => (
+            <div key={r.label} className="role-row" style={{
+              display: 'flex',
+              alignItems: 'flex-start',
+              gap: '1.75rem',
+              padding: '2rem 0',
+              borderTop: i === 0 ? '1px solid #e5e7eb' : undefined,
+              borderBottom: '1px solid #e5e7eb',
+            }}>
+              <span className="font-display" style={{
+                fontSize: '2.75rem',
+                fontWeight: 600,
+                color: r.accentSoft,
+                WebkitTextStroke: `1.5px ${r.accent}33`,
+                lineHeight: 1,
+                flexShrink: 0,
+                width: '72px',
               }}>
-                <Icon name={r.icon} size={22} color={r.badgeText} />
-              </div>
-              <span style={{
-                display: 'inline-block',
-                fontSize: '0.72rem',
-                fontWeight: 700,
-                color: r.badgeText,
-                textTransform: 'uppercase',
-                letterSpacing: '0.05em',
-                marginBottom: '0.5rem',
-              }}>
-                {r.label}
+                0{i + 1}
               </span>
-              <h3 style={{ fontSize: '1.15rem', fontWeight: 700, color: '#111827', margin: '0 0 0.5rem' }}>
-                {r.title}
-              </h3>
-              <p style={{ fontSize: '0.875rem', color: '#6b7280', margin: 0, lineHeight: 1.6 }}>
-                {r.desc}
-              </p>
+              <div style={{
+                width: '46px', height: '46px', borderRadius: '13px', flexShrink: 0,
+                background: r.accentSoft, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                marginTop: '0.1rem',
+              }}>
+                <Icon name={r.icon} size={22} color={r.accent} />
+              </div>
+              <div style={{ flex: '1 1 320px', minWidth: 0 }}>
+                <span style={{
+                  display: 'inline-block', fontSize: '0.72rem', fontWeight: 700, color: r.accent,
+                  textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: '0.35rem',
+                }}>
+                  {r.label}
+                </span>
+                <h3 className="font-display" style={{ fontSize: '1.25rem', fontWeight: 600, color: '#111827', margin: '0 0 0.4rem' }}>
+                  {r.title}
+                </h3>
+                <p style={{ fontSize: '0.9rem', color: '#6b7280', margin: 0, lineHeight: 1.65, maxWidth: '520px' }}>
+                  {r.desc}
+                </p>
+              </div>
             </div>
           ))}
         </div>
@@ -206,6 +262,12 @@ export default function Home() {
         @media (max-width: 860px) {
           .hero-grid { flex-direction: column; }
           .hero-graphic { max-width: 280px !important; }
+        }
+        @media (max-width: 640px) {
+          .role-row { flex-wrap: wrap; }
+        }
+        @media (max-width: 420px) {
+          .nav-secondary { display: none; }
         }
       `}</style>
     </div>

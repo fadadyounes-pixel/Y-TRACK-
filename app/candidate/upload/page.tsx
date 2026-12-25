@@ -135,8 +135,39 @@ export default function CandidateUpload() {
   const [photo, setPhoto] = useState('');
   const [linkedin, setLinkedin] = useState('');
   const [portfolio, setPortfolio] = useState('');
+  const [github, setGithub] = useState('');
+  // The CIN is the candidate's own login identifier — printing a national ID
+  // number on a CV is bad practice and stays hidden unless explicitly turned
+  // on, matching the "institution" (civil-service) template's expectations.
+  const [showIdNumber, setShowIdNumber] = useState(false);
   const [photoErr, setPhotoErr] = useState('');
   const photoInputRef = useRef<HTMLInputElement>(null);
+
+  // CV-relevant details the HR Expert chat (AIAssistant) picks up on while
+  // the candidate is talking to it — e.g. they mention their GitHub or a
+  // certification in passing. Surfaced here as one-tap suggestions rather
+  // than applied silently, since the chat can't see or edit this page's
+  // form state directly.
+  const [pendingSuggestions, setPendingSuggestions] = useState<{ id: number; field: string; value: string }[]>([]);
+  useEffect(() => {
+    let nextId = 0;
+    const onSuggestion = (e: Event) => {
+      const { field, value } = (e as CustomEvent<{ field: string; value: string }>).detail || {};
+      if (!field || !value) return;
+      setPendingSuggestions(prev => prev.some(s => s.field === field && s.value === value) ? prev : [...prev, { id: nextId++, field, value }]);
+    };
+    window.addEventListener('tm:cv-suggestion', onSuggestion);
+    return () => window.removeEventListener('tm:cv-suggestion', onSuggestion);
+  }, []);
+  function applySuggestion(s: { id: number; field: string; value: string }) {
+    if (s.field === 'github') setGithub(s.value);
+    else if (s.field === 'portfolio') setPortfolio(s.value);
+    else if (s.field === 'linkedin') setLinkedin(s.value);
+    else if (s.field === 'skill') setSkills(prev => prev.includes(s.value) ? prev : [...prev, s.value]);
+    else if (s.field === 'certification') setCertifications(prev => prev.includes(s.value) ? prev : [...prev, s.value]);
+    setPendingSuggestions(prev => prev.filter(x => x.id !== s.id));
+  }
+  const SUGGESTION_LABEL: Record<string, string> = { github: 'GitHub', portfolio: 'Portfolio', linkedin: 'LinkedIn', skill: 'Compétence', certification: 'Certification' };
 
   // CV design — 100 templates (10 layouts x 10 palettes, see CV_LAYOUTS /
   // CV_PALETTES). Null means "use the auto-assigned pick" (deterministic from
@@ -185,6 +216,7 @@ export default function CandidateUpload() {
         if (info.photo) setPhoto(info.photo);
         if (info.linkedin) setLinkedin(info.linkedin);
         if (info.portfolio) setPortfolio(info.portfolio);
+        if (info.github) setGithub(info.github);
         if (info.phone) setPhone(info.phone);
         if (info.email) setEmail(info.email);
         if (info.city) setAddress(info.city);
@@ -220,6 +252,7 @@ export default function CandidateUpload() {
         if (cv.drivingLicense) setDrivingLicense(cv.drivingLicense);
         if (cv.availability) setAvailability(cv.availability);
         if (cv.mobility) setMobility(cv.mobility);
+        if (cv.showIdNumber) setShowIdNumber(!!cv.showIdNumber);
         if (cv.cvLang) setCvLang(cv.cvLang);
         if (cv.targetRoles?.length) setTargetRoles(cv.targetRoles);
         if (cv.certifications?.length) setCertifications(cv.certifications);
@@ -237,13 +270,19 @@ export default function CandidateUpload() {
     try {
       localStorage.setItem(`tm_cv_${user.idNumber}`, JSON.stringify({
         summary, skills, work, education, targetRoles, certifications, interests, experience, title,
-        birthDate, maritalStatus, nationality, drivingLicense, availability, mobility, cvLang,
+        birthDate, maritalStatus, nationality, drivingLicense, availability, mobility, showIdNumber, cvLang,
         cvLayout: layoutOverride, cvPalette: paletteOverride,
       }));
+      // Links (linkedin/portfolio/github) live on the shared info profile so
+      // they stay in sync with /candidate/info and survive across CV edits.
+      const infoKey = `tm_info_${user.idNumber}`;
+      const storedInfo = localStorage.getItem(infoKey);
+      const info = storedInfo ? JSON.parse(storedInfo) : {};
+      localStorage.setItem(infoKey, JSON.stringify({ ...info, linkedin, portfolio, github }));
     } catch {}
   }, [user, summary, skills, work, education, targetRoles, certifications, interests, experience, title,
-      birthDate, maritalStatus, nationality, drivingLicense, availability, mobility, cvLang,
-      layoutOverride, paletteOverride]);
+      birthDate, maritalStatus, nationality, drivingLicense, availability, mobility, showIdNumber, cvLang,
+      layoutOverride, paletteOverride, linkedin, portfolio, github]);
 
   // Load jobs + this candidate's applications from Redis
   useEffect(() => {
@@ -338,15 +377,15 @@ export default function CandidateUpload() {
     if (!user) return '';
     return generateCVHtml(
       {
-        name, email, phone, address, idNumber: user.idNumber ?? '', title, summary, skills, languages, languageLevels,
-        experience, sector, work, education, targetRoles, certifications, interests, photo, linkedin, portfolio,
+        name, email, phone, address, idNumber: user.idNumber ?? '', showIdNumber, title, summary, skills, languages, languageLevels,
+        experience, sector, work, education, targetRoles, certifications, interests, photo, linkedin, portfolio, github,
         birthDate, maritalStatus, nationality, drivingLicense, availability, mobility, cvLang,
         isJunior: experience === 'Entry-Level',
       },
       effectiveStyle
     );
   }, [user, name, email, phone, address, title, summary, skills, languages, languageLevels, experience, sector, work,
-      education, targetRoles, certifications, interests, photo, linkedin, portfolio, birthDate, maritalStatus,
+      education, targetRoles, certifications, interests, photo, linkedin, portfolio, github, showIdNumber, birthDate, maritalStatus,
       nationality, drivingLicense, availability, mobility, cvLang, effectiveStyle]);
 
   // Free, deterministic CV health check — no AI call needed, so it's instant
@@ -516,6 +555,8 @@ export default function CandidateUpload() {
           languages: extracted.languages?.length
             ? extracted.languages.filter((l: string) => LANGUAGES.includes(l))
             : languages,
+          address, photo, linkedin, portfolio, github, showIdNumber,
+          birthDate, maritalStatus, nationality, drivingLicense, availability, mobility,
           cvStyle: effectiveStyle,
           uploadedAt: new Date().toISOString(),
           fileName: file.name,
@@ -624,7 +665,7 @@ export default function CandidateUpload() {
       fetch('/api/sheets', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ type: 'save_cv', cv: { id: user!.idNumber, status: 'done', name, email, phone, sector, experience, skills, summary, targetRoles, certifications, work, education, educationLevel: inferEducationLevel(education[0]?.degree), languages, languageLevels, cvStyle: effectiveStyle, uploadedAt: new Date().toISOString(), fileName: 'Template CV', fileSize: 'N/A' } }),
+        body: JSON.stringify({ type: 'save_cv', cv: { id: user!.idNumber, status: 'done', name, email, phone, address, sector, experience, skills, summary, targetRoles, certifications, work, education, educationLevel: inferEducationLevel(education[0]?.degree), languages, languageLevels, photo, linkedin, portfolio, github, showIdNumber, birthDate, maritalStatus, nationality, drivingLicense, availability, mobility, cvStyle: effectiveStyle, uploadedAt: new Date().toISOString(), fileName: 'Template CV', fileSize: 'N/A' } }),
       }).catch(() => {});
       setStep('design');
       return;
@@ -665,7 +706,7 @@ export default function CandidateUpload() {
     fetch('/api/sheets', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ type: 'save_cv', cv: { id: user!.idNumber, status: 'done', name, email, phone, sector, experience, skills, summary: resolvedSummary, targetRoles: resolvedRoles, certifications, work, education, educationLevel: inferEducationLevel(education[0]?.degree), languages, languageLevels, cvStyle: effectiveStyle, uploadedAt: new Date().toISOString(), fileName: 'Template CV', fileSize: 'N/A' } }),
+      body: JSON.stringify({ type: 'save_cv', cv: { id: user!.idNumber, status: 'done', name, email, phone, address, sector, experience, skills, summary: resolvedSummary, targetRoles: resolvedRoles, certifications, work, education, educationLevel: inferEducationLevel(education[0]?.degree), languages, languageLevels, photo, linkedin, portfolio, github, showIdNumber, birthDate, maritalStatus, nationality, drivingLicense, availability, mobility, cvStyle: effectiveStyle, uploadedAt: new Date().toISOString(), fileName: 'Template CV', fileSize: 'N/A' } }),
     }).catch(() => {});
     setGeneratingCV(false);
     setStep('design');
@@ -783,6 +824,22 @@ export default function CandidateUpload() {
         ════════════════════════════════════════════════════ */}
         {step === 'cv' && (
           <div>
+            {/* Suggestions the HR Expert chat picked up on — one tap to apply, never silent */}
+            {pendingSuggestions.length > 0 && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '1.5rem' }}>
+                {pendingSuggestions.map(s => (
+                  <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.75rem 1rem', background: '#eff6ff', border: '1.5px solid #bfdbfe', borderRadius: '10px' }}>
+                    <Icon name="sparkles" size={16} color="#2563eb" />
+                    <span style={{ flex: 1, fontSize: '0.82rem', color: '#1e3a5f' }}>
+                      L'assistant a détecté <strong>{SUGGESTION_LABEL[s.field] || s.field}</strong> dans votre conversation : <span style={{ fontWeight: 600 }}>{s.value}</span>
+                    </span>
+                    <button onClick={() => applySuggestion(s)} style={{ padding: '0.4rem 0.9rem', borderRadius: '8px', border: 'none', background: '#2563eb', color: 'white', fontWeight: 700, fontSize: '0.78rem', cursor: 'pointer', flexShrink: 0 }}>Ajouter au CV</button>
+                    <button onClick={() => setPendingSuggestions(prev => prev.filter(x => x.id !== s.id))} style={{ padding: '0.4rem 0.6rem', borderRadius: '8px', border: '1px solid #bfdbfe', background: 'transparent', color: '#6b7280', fontSize: '0.78rem', cursor: 'pointer', flexShrink: 0 }}>Ignorer</button>
+                  </div>
+                ))}
+              </div>
+            )}
+
             {/* Source selector */}
             <div style={{ display: 'flex', gap: 0, marginBottom: '1.75rem', border: '1.5px solid #e5e7eb', borderRadius: '10px', overflow: 'hidden', width: 'fit-content' }}>
               {[
@@ -922,6 +979,23 @@ export default function CandidateUpload() {
                       )}
                     </div>
                     <div><label style={lbl}>Numéro CIN</label><input value={user.idNumber} readOnly style={{ ...inp, background: '#f3f4f6', color: '#6b7280' }} /></div>
+                  </div>
+                  <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', marginTop: '1rem', cursor: 'pointer' }}>
+                    <input type="checkbox" checked={showIdNumber} onChange={e => setShowIdNumber(e.target.checked)} style={{ marginTop: '0.2rem', flexShrink: 0 }} />
+                    <span style={{ fontSize: '0.8rem', color: '#4b5563', lineHeight: 1.5 }}>
+                      Afficher mon numéro CIN sur le CV — utile uniquement pour une candidature à la fonction publique ou une institution (visible sur le modèle « Institution »). Déconseillé pour toute autre candidature : ne jamais exposer un numéro d'identité nationale sur un CV qui circule librement.
+                    </span>
+                  </label>
+                </div>
+
+                {/* Links — LinkedIn, portfolio, GitHub (relevant for tech/dev profiles) */}
+                <div style={{ background: 'white', borderRadius: '14px', padding: '1.5rem', border: '1.5px solid #e5e7eb' }}>
+                  <h2 style={{ fontSize: '1rem', fontWeight: 700, color: '#111827', marginBottom: '0.3rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}><Icon name="globe" size={17}/>Liens professionnels <span style={{ fontSize: '0.72rem', fontWeight: 600, color: '#9ca3af' }}>(optionnel)</span></h2>
+                  <p style={{ fontSize: '0.78rem', color: '#6b7280', marginBottom: '1rem' }}>Laissez un champ vide pour qu'il n'apparaisse pas sur le CV.</p>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: '1rem' }}>
+                    <div><label style={lbl}>LinkedIn</label><input value={linkedin} onChange={e => setLinkedin(e.target.value)} placeholder="linkedin.com/in/votrenom" style={inp} /></div>
+                    <div><label style={lbl}>Portfolio</label><input value={portfolio} onChange={e => setPortfolio(e.target.value)} placeholder="votreportfolio.com" style={inp} /></div>
+                    <div><label style={lbl}>GitHub</label><input value={github} onChange={e => setGithub(e.target.value)} placeholder="github.com/votrenom" style={inp} /></div>
                   </div>
                 </div>
 
@@ -1182,8 +1256,8 @@ export default function CandidateUpload() {
                 const palette = CV_PALETTES.find(p => p.id === sugg.palette);
                 const miniHtml = generateCVHtml(
                   {
-                    name, email, phone, address, idNumber: user.idNumber ?? '', title, summary, skills, languages, languageLevels,
-                    experience, sector, work, education, targetRoles, certifications, interests, photo, linkedin, portfolio,
+                    name, email, phone, address, idNumber: user.idNumber ?? '', showIdNumber, title, summary, skills, languages, languageLevels,
+                    experience, sector, work, education, targetRoles, certifications, interests, photo, linkedin, portfolio, github,
                     birthDate, maritalStatus, nationality, drivingLicense, availability, mobility, cvLang,
                     isJunior: experience === 'Entry-Level',
                   },

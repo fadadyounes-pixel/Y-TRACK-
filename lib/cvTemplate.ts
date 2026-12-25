@@ -245,24 +245,24 @@ export function suggestTopTemplates(sector: string, seed: string): { layout: str
 interface Labels {
   profile: string; exp: string; intern: string; edu: string; skills: string; langs: string;
   certs: string; interests: string; contact: string; personal: string; avT: string; av: string;
-  mob: string; birth: string; marital: string; nat: string; lic: string; sep: string; list: string;
+  mob: string; birth: string; marital: string; nat: string; lic: string; sep: string; list: string; id: string;
 }
 const LBL: Record<'fr' | 'ar' | 'en', Labels> = {
   fr: { profile: 'Profil', exp: 'Expérience professionnelle', intern: 'Stages et expériences', edu: 'Formation',
     skills: 'Compétences', langs: 'Langues', certs: 'Certifications', interests: "Centres d'intérêt",
     contact: 'Contact', personal: 'Informations personnelles', avT: 'Disponibilité et mobilité',
     av: 'Disponibilité', mob: 'Mobilité', birth: 'Date de naissance', marital: 'Situation familiale',
-    nat: 'Nationalité', lic: 'Permis', sep: ' : ', list: ', ' },
+    nat: 'Nationalité', lic: 'Permis', sep: ' : ', list: ', ', id: 'CIN' },
   en: { profile: 'Profile', exp: 'Professional experience', intern: 'Internships and experience', edu: 'Education',
     skills: 'Skills', langs: 'Languages', certs: 'Certifications', interests: 'Interests',
     contact: 'Contact', personal: 'Personal details', avT: 'Availability and mobility',
     av: 'Availability', mob: 'Mobility', birth: 'Date of birth', marital: 'Marital status',
-    nat: 'Nationality', lic: 'Driving licence', sep: ': ', list: ', ' },
+    nat: 'Nationality', lic: 'Driving licence', sep: ': ', list: ', ', id: 'National ID' },
   ar: { profile: 'الملف الشخصي', exp: 'الخبرة المهنية', intern: 'التداريب والخبرات', edu: 'التكوين',
     skills: 'المهارات', langs: 'اللغات', certs: 'الشهادات', interests: 'الاهتمامات',
     contact: 'التواصل', personal: 'معلومات شخصية', avT: 'التوفر والتنقل',
     av: 'التوفر', mob: 'التنقل', birth: 'تاريخ الازدياد', marital: 'الحالة العائلية',
-    nat: 'الجنسية', lic: 'رخصة السياقة', sep: ': ', list: '، ' },
+    nat: 'الجنسية', lic: 'رخصة السياقة', sep: ': ', list: '، ', id: 'رقم البطاقة الوطنية' },
 };
 
 /* ── CV data contract ─────────────────────────────────────────────────── */
@@ -280,12 +280,19 @@ export interface CVTemplateData {
   experience: string; sector: string;
   work: WorkEntry[]; education: Education[];
   targetRoles?: string[]; certifications?: string[]; interests?: string[];
-  photo?: string; linkedin?: string; portfolio?: string;
+  photo?: string; linkedin?: string; portfolio?: string; github?: string;
   // Moroccan-market optional personal fields (spec §3) — rendered only when
-  // provided; never collected/shown for CIN, CNSS, passport, salary, religion,
+  // provided; never collected/shown for CNSS, passport, salary, religion,
   // health or political views (not fields on this type at all).
   birthDate?: string; maritalStatus?: string; nationality?: string; drivingLicense?: string;
   availability?: string; mobility?: string;
+  // The CIN (idNumber) is the candidate's own login identifier, not a CV
+  // field — printing a national ID number on a CV that circulates freely is
+  // bad practice (identity-theft exposure) and is NEVER shown by default.
+  // The one real exception: Moroccan civil-service / public-institution
+  // applications (the "institution" layout) conventionally expect it, so it
+  // is opt-in there only, off unless the candidate explicitly turns it on.
+  showIdNumber?: boolean;
   // CV content language — independent of the (French-only) app UI.
   cvLang?: 'fr' | 'ar' | 'en';
   // When true: experience section titled "Stages et expériences"; in
@@ -308,6 +315,7 @@ const ICON = {
   phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>',
   pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',
   link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
+  github: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.46-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.89 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02a9.6 9.6 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.74c0 .26.18.58.69.48A10 10 0 0 0 12 2Z"/></svg>',
 };
 
 function expTitle(d: CVTemplateData, L: Labels): string { return d.isJunior ? L.intern : L.exp; }
@@ -358,6 +366,7 @@ function ctsHtml(d: CVTemplateData, e: (s: string) => string): string {
     d.address && `<span class="ct">${ICON.pin}${e(d.address)}</span>`,
     d.linkedin && `<span class="ct">${ICON.link}<span dir="ltr">${e(d.linkedin)}</span></span>`,
     d.portfolio && `<span class="ct">${ICON.link}<span dir="ltr">${e(d.portfolio)}</span></span>`,
+    d.github && `<span class="ct">${ICON.github}<span dir="ltr">${e(d.github)}</span></span>`,
   ].filter(Boolean).join('');
 }
 function avHtml(d: CVTemplateData, L: Labels, e: (s: string) => string): string {
@@ -369,6 +378,7 @@ function avHtml(d: CVTemplateData, L: Labels, e: (s: string) => string): string 
 }
 function personalKv(d: CVTemplateData, L: Labels, e: (s: string) => string): string {
   const kv = ([
+    [L.id, d.showIdNumber ? d.idNumber : undefined],
     [L.birth, d.birthDate], [L.marital, d.maritalStatus], [L.nat, d.nationality], [L.lic, d.drivingLicense],
     [L.av, d.availability], [L.mob, d.mobility],
   ] as [string, string | undefined][]).filter((pair): pair is [string, string] => !!pair[1]);
@@ -404,7 +414,7 @@ ${sec(L.profile, d.summary ? `<p>${e(d.summary)}</p>` : '')}${sec(expTitle(d, L)
 <div class="side">${sec(L.skills, pillsHtml(d, e))}${sec(L.langs, langText(d, e))}${sec(L.certs, certHtml(d, e))}${sec(L.avT, avHtml(d, L, e) ? `<div class="av">${avHtml(d, L, e)}</div>` : '')}${sec(L.interests, intHtml(d, L, e))}</div></div>`,
 
   L4: (d, L, _ph, e) => `<h1>${e(d.name)}</h1><div class="tt">${e(d.title || '')}</div>
-<div class="cts">${[d.email && `<span dir="ltr">${e(d.email)}</span>`, d.phone && `<span dir="ltr">${e(d.phone)}</span>`, d.address && e(d.address), d.linkedin && `<span dir="ltr">${e(d.linkedin)}</span>`].filter(Boolean).join(' | ')}</div>
+<div class="cts">${[d.email && `<span dir="ltr">${e(d.email)}</span>`, d.phone && `<span dir="ltr">${e(d.phone)}</span>`, d.address && e(d.address), d.linkedin && `<span dir="ltr">${e(d.linkedin)}</span>`, d.github && `<span dir="ltr">${e(d.github)}</span>`].filter(Boolean).join(' | ')}</div>
 ${(d.availability || d.mobility) ? `<div class="cts">${[d.availability && `${L.av}${L.sep}${e(d.availability)}`, d.mobility && `${L.mob}${L.sep}${e(d.mobility)}`].filter(Boolean).join(' | ')}</div>` : ''}
 ${sec(L.profile, d.summary ? `<p>${e(d.summary)}</p>` : '')}${sec(expTitle(d, L), expHtml(d, e))}${sec(L.edu, eduHtml(d, e))}${sec(L.skills, d.skills.length ? `<p>${d.skills.map(e).join(L.list)}</p>` : '')}
 ${sec(L.langs, d.languages.length ? `<p>${d.languages.map(n => `${e(n)}${d.languageLevels?.[n] ? L.sep + e(d.languageLevels[n]) : ''}`).join(L.list)}</p>` : '')}${sec(L.certs, d.certifications?.length ? `<p>${d.certifications.map(e).join(L.list)}</p>` : '')}`,
