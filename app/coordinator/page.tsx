@@ -50,6 +50,8 @@ interface CV {
   photo?: string;
   linkedin?: string;
   portfolio?: string;
+  github?: string;
+  showIdNumber?: boolean;
   address?: string;
   city?: string;
   region?: string;
@@ -159,6 +161,8 @@ function downloadCvPDF(cv: CV) {
     photo: cv.photo,
     linkedin: cv.linkedin,
     portfolio: cv.portfolio,
+    github: cv.github,
+    showIdNumber: cv.showIdNumber,
   }, cv.cvStyle);
 
   const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
