@@ -314,9 +314,28 @@ const E = <T,>(a: T[] | undefined, f: (x: T) => string): string => (a || []).map
 
 function dates(s: string, e: string): string { return s ? `${s} – ${e}` : e; }
 
-function sec(title: string, body: string, extraClass = ''): string {
+// Small icon per section — the single most "generic free template" tell was
+// every layout's section header being identical colored-text-plus-line, with
+// zero graphic identity. One consistent stroke-icon per section (profile,
+// experience, education…) is what a real designed CV template looks like
+// rather than a bare label. Omitted entirely for the `ats` layout (L4), whose
+// whole point is to stay icon-free for ATS parsers — see `.L4 h3 svg` below.
+const SECTION_ICONS: Record<string, string> = {
+  profile: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.5-7 8-7s8 3 8 7"/></svg>',
+  exp: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M8 8V6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 13h18"/></svg>',
+  edu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9l10-5 10 5-10 5-10-5Z"/><path d="M6 11v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5"/></svg>',
+  skills: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 20V10"/><path d="M12 20V4"/><path d="M19 20v-7"/></svg>',
+  langs: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.5 2.5 4 5.8 4 9s-1.5 6.5-4 9c-2.5-2.5-4-5.8-4-9s1.5-6.5 4-9Z"/></svg>',
+  certs: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="5"/><path d="M9 12.5 7 21l5-3 5 3-2-8.5"/></svg>',
+  interests: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20s-7-4.6-9.3-9A5.4 5.4 0 0 1 12 5.5 5.4 5.4 0 0 1 21.3 11c-2.3 4.4-9.3 9-9.3 9Z"/></svg>',
+  contact: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c0-1.7 1.3-3 3-3s3 1.3 3 3"/><path d="M14 10h4M14 14h3"/></svg>',
+  avail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4M16 3v4"/></svg>',
+  personal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M8 17c0-1.8 1.8-3 4-3s4 1.2 4 3"/></svg>',
+};
+function sec(key: string, title: string, body: string, extraClass = ''): string {
   if (!body) return '';
-  return `<section class="s ${extraClass}"><h3>${title}</h3><div class="sb">${body}</div></section>`;
+  const icon = SECTION_ICONS[key] || '';
+  return `<section class="s ${extraClass}"><h3>${icon}<span>${title}</span></h3><div class="sb">${body}</div></section>`;
 }
 
 const ICON = {
@@ -412,44 +431,44 @@ type Renderer = (d: CVTemplateData, L: Labels, ph: string, e: (s: string) => str
 
 const R: Record<string, Renderer> = {
   L1: (d, L, ph, e) => `<header><div><h1>${e(d.name)}</h1><div class="tt">${e(d.title || '')}</div><div class="cts">${ctsHtml(d, e)}</div><div class="av">${avHtml(d, L, e)}</div></div>${ph}</header>
-${sec(L.profile, d.summary ? `<p>${e(d.summary)}</p>` : '')}${sec(expTitle(d, L), expHtml(d, e))}${sec(L.edu, eduHtml(d, e))}
-<div class="g2">${sec(L.skills, pillsHtml(d, e))}<div>${sec(L.langs, langText(d, e))}${sec(L.certs, certHtml(d, e))}</div></div>`,
+${sec('profile', L.profile, d.summary ? `<p>${e(d.summary)}</p>` : '')}${sec('exp', expTitle(d, L), expHtml(d, e))}${sec('edu', L.edu, eduHtml(d, e))}
+<div class="g2">${sec('skills', L.skills, pillsHtml(d, e))}<div>${sec('langs', L.langs, langText(d, e))}${sec('certs', L.certs, certHtml(d, e))}</div></div>`,
 
-  L2: (d, L, ph, e) => `<aside>${ph}<h1>${e(d.name)}</h1><div class="tt">${e(d.title || '')}</div>${sec(L.contact, ctsHtml(d, e))}${sec(L.skills, pillsHtml(d, e))}${sec(L.langs, langDots(d, e))}${sec(L.avT, avHtml(d, L, e) ? `<div class="av">${avHtml(d, L, e)}</div>` : '')}</aside>
-<main>${sec(L.profile, d.summary ? `<p>${e(d.summary)}</p>` : '')}${sec(expTitle(d, L), expHtml(d, e))}${sec(L.edu, eduHtml(d, e))}${sec(L.certs, certHtml(d, e))}${sec(L.interests, intHtml(d, L, e))}</main>`,
+  L2: (d, L, ph, e) => `<aside>${ph}<h1>${e(d.name)}</h1><div class="tt">${e(d.title || '')}</div>${sec('contact', L.contact, ctsHtml(d, e))}${sec('skills', L.skills, pillsHtml(d, e))}${sec('langs', L.langs, langDots(d, e))}${sec('avail', L.avT, avHtml(d, L, e) ? `<div class="av">${avHtml(d, L, e)}</div>` : '')}</aside>
+<main>${sec('profile', L.profile, d.summary ? `<p>${e(d.summary)}</p>` : '')}${sec('exp', expTitle(d, L), expHtml(d, e))}${sec('edu', L.edu, eduHtml(d, e))}${sec('certs', L.certs, certHtml(d, e))}${sec('interests', L.interests, intHtml(d, L, e))}</main>`,
 
   L3: (d, L, ph, e) => `<header>${ph}<div><h1>${e(d.name)}</h1><div class="tt">${e(d.title || '')}</div><div class="cts">${ctsHtml(d, e)}</div></div></header>
-<div class="body"><div>${sec(L.profile, d.summary ? `<p>${e(d.summary)}</p>` : '')}${sec(expTitle(d, L), expHtml(d, e))}${sec(L.edu, eduHtml(d, e))}</div>
-<div class="side">${sec(L.skills, pillsHtml(d, e))}${sec(L.langs, langText(d, e))}${sec(L.certs, certHtml(d, e))}${sec(L.avT, avHtml(d, L, e) ? `<div class="av">${avHtml(d, L, e)}</div>` : '')}${sec(L.interests, intHtml(d, L, e))}</div></div>`,
+<div class="body"><div>${sec('profile', L.profile, d.summary ? `<p>${e(d.summary)}</p>` : '')}${sec('exp', expTitle(d, L), expHtml(d, e))}${sec('edu', L.edu, eduHtml(d, e))}</div>
+<div class="side">${sec('skills', L.skills, pillsHtml(d, e))}${sec('langs', L.langs, langText(d, e))}${sec('certs', L.certs, certHtml(d, e))}${sec('avail', L.avT, avHtml(d, L, e) ? `<div class="av">${avHtml(d, L, e)}</div>` : '')}${sec('interests', L.interests, intHtml(d, L, e))}</div></div>`,
 
   L4: (d, L, _ph, e) => `<h1>${e(d.name)}</h1><div class="tt">${e(d.title || '')}</div>
 <div class="cts">${[d.email && `<span dir="ltr">${e(d.email)}</span>`, d.phone && `<span dir="ltr">${e(d.phone)}</span>`, d.address && e(d.address), d.linkedin && `<span dir="ltr">${e(d.linkedin)}</span>`, d.github && `<span dir="ltr">${e(d.github)}</span>`].filter(Boolean).join(' | ')}</div>
 ${(d.availability || d.mobility) ? `<div class="cts">${[d.availability && `${L.av}${L.sep}${e(d.availability)}`, d.mobility && `${L.mob}${L.sep}${e(d.mobility)}`].filter(Boolean).join(' | ')}</div>` : ''}
-${sec(L.profile, d.summary ? `<p>${e(d.summary)}</p>` : '')}${sec(expTitle(d, L), expHtml(d, e))}${sec(L.edu, eduHtml(d, e))}${sec(L.skills, d.skills.length ? `<p>${d.skills.map(e).join(L.list)}</p>` : '')}
-${sec(L.langs, d.languages.length ? `<p>${d.languages.map(n => `${e(n)}${d.languageLevels?.[n] ? L.sep + e(d.languageLevels[n]) : ''}`).join(L.list)}</p>` : '')}${sec(L.certs, d.certifications?.length ? `<p>${d.certifications.map(e).join(L.list)}</p>` : '')}`,
+${sec('profile', L.profile, d.summary ? `<p>${e(d.summary)}</p>` : '')}${sec('exp', expTitle(d, L), expHtml(d, e))}${sec('edu', L.edu, eduHtml(d, e))}${sec('skills', L.skills, d.skills.length ? `<p>${d.skills.map(e).join(L.list)}</p>` : '')}
+${sec('langs', L.langs, d.languages.length ? `<p>${d.languages.map(n => `${e(n)}${d.languageLevels?.[n] ? L.sep + e(d.languageLevels[n]) : ''}`).join(L.list)}</p>` : '')}${sec('certs', L.certs, d.certifications?.length ? `<p>${d.certifications.map(e).join(L.list)}</p>` : '')}`,
 
   L5: (d, L, ph, e) => `<header><div class="hl">${ph}<div><h1>${e(d.name)}</h1><div class="tt">${e(d.title || '')}</div></div></div><div class="cts">${ctsHtml(d, e)}${d.mobility ? `<span>${e(d.mobility)}</span>` : ''}</div></header>
-${sec(L.profile, d.summary ? `<p>${e(d.summary)}</p>` : '')}${sec(expTitle(d, L), expHtml(d, e))}${sec(L.edu, eduHtml(d, e))}${sec(L.skills, tagsHtml(d, e))}${sec(L.langs, langText(d, e))}${sec(L.certs, certHtml(d, e))}`,
+${sec('profile', L.profile, d.summary ? `<p>${e(d.summary)}</p>` : '')}${sec('exp', expTitle(d, L), expHtml(d, e))}${sec('edu', L.edu, eduHtml(d, e))}${sec('skills', L.skills, tagsHtml(d, e))}${sec('langs', L.langs, langText(d, e))}${sec('certs', L.certs, certHtml(d, e))}`,
 
   L6: (d, L, ph, e) => `<header>${ph}<div><h1>${e(d.name)}</h1><div class="tt">${e(d.title || '')}</div><div class="cts">${ctsHtml(d, e)}</div><div class="av">${avHtml(d, L, e)}</div></div></header>
-${sec(L.profile, d.summary ? `<p>${e(d.summary)}</p>` : '')}${sec(expTitle(d, L), expHtml(d, e), 'tl')}${sec(L.edu, eduHtml(d, e), 'tl')}
-<div class="g3">${sec(L.skills, tagsHtml(d, e))}${sec(L.langs, langText(d, e))}<div>${sec(L.certs, certHtml(d, e))}${sec(L.interests, intHtml(d, L, e))}</div></div>`,
+${sec('profile', L.profile, d.summary ? `<p>${e(d.summary)}</p>` : '')}${sec('exp', expTitle(d, L), expHtml(d, e), 'tl')}${sec('edu', L.edu, eduHtml(d, e), 'tl')}
+<div class="g3">${sec('skills', L.skills, tagsHtml(d, e))}${sec('langs', L.langs, langText(d, e))}<div>${sec('certs', L.certs, certHtml(d, e))}${sec('interests', L.interests, intHtml(d, L, e))}</div></div>`,
 
   L7: (d, L, ph, e) => `<header><div><h1>${e(d.name)}</h1><div class="tt">${e(d.title || '')}</div><div class="cts">${ctsHtml(d, e)}</div></div>${ph}</header>
-<div class="cols"><div>${sec(L.profile, d.summary ? `<p>${e(d.summary)}</p>` : '')}${sec(expTitle(d, L), expHtml(d, e))}</div>
-<div>${sec(L.langs, langDots(d, e), 'lb')}${sec(L.skills, pillsHtml(d, e))}${sec(L.edu, eduHtml(d, e))}${avHtml(d, L, e) ? `<div class="box">${avHtml(d, L, e)}</div>` : ''}</div></div>`,
+<div class="cols"><div>${sec('profile', L.profile, d.summary ? `<p>${e(d.summary)}</p>` : '')}${sec('exp', expTitle(d, L), expHtml(d, e))}</div>
+<div>${sec('langs', L.langs, langDots(d, e), 'lb')}${sec('skills', L.skills, pillsHtml(d, e))}${sec('edu', L.edu, eduHtml(d, e))}${avHtml(d, L, e) ? `<div class="box">${avHtml(d, L, e)}</div>` : ''}</div></div>`,
 
   L8: (d, L, ph, e) => `<header>${ph}<h1>${e(d.name)}</h1><div class="tt">${e(d.title || '')}</div><div class="cts">${ctsHtml(d, e)}</div><div class="av">${avHtml(d, L, e)}</div></header>
-${d.summary ? `<p class="sum">${e(d.summary)}</p>` : ''}${sec(L.edu, eduHtml(d, e))}${sec(expTitle(d, L), expHtml(d, e))}
-<div class="cols">${sec(L.skills, pillsHtml(d, e))}<div>${sec(L.langs, langDots(d, e))}${sec(L.certs, certHtml(d, e))}${sec(L.interests, intHtml(d, L, e))}</div></div>`,
+${d.summary ? `<p class="sum">${e(d.summary)}</p>` : ''}${sec('edu', L.edu, eduHtml(d, e))}${sec('exp', expTitle(d, L), expHtml(d, e))}
+<div class="cols">${sec('skills', L.skills, pillsHtml(d, e))}<div>${sec('langs', L.langs, langDots(d, e))}${sec('certs', L.certs, certHtml(d, e))}${sec('interests', L.interests, intHtml(d, L, e))}</div></div>`,
 
   L9: (d, L, ph, e) => `<header><div><h1>${e(d.name)}</h1><div class="tt">${e(d.title || '')}</div><div class="cts">${ctsHtml(d, e)}</div></div>${ph}</header>
-${sec(L.personal, personalKv(d, L, e))}
-${sec(L.profile, d.summary ? `<p>${e(d.summary)}</p>` : '')}${sec(expTitle(d, L), expHtml(d, e))}${sec(L.edu, eduHtml(d, e))}
-<div class="g2">${sec(L.skills, pillsHtml(d, e))}<div>${sec(L.langs, langText(d, e))}${sec(L.certs, certHtml(d, e))}</div></div>`,
+${sec('personal', L.personal, personalKv(d, L, e))}
+${sec('profile', L.profile, d.summary ? `<p>${e(d.summary)}</p>` : '')}${sec('exp', expTitle(d, L), expHtml(d, e))}${sec('edu', L.edu, eduHtml(d, e))}
+<div class="g2">${sec('skills', L.skills, pillsHtml(d, e))}<div>${sec('langs', L.langs, langText(d, e))}${sec('certs', L.certs, certHtml(d, e))}</div></div>`,
 
-  L10: (d, L, ph, e) => `<main><h1>${e(d.name)}</h1><div class="tt">${e(d.title || '')}</div>${sec(L.profile, d.summary ? `<p>${e(d.summary)}</p>` : '')}${sec(expTitle(d, L), expHtml(d, e))}${sec(L.edu, eduHtml(d, e))}${sec(L.certs, certHtml(d, e))}</main>
-<aside>${ph}${sec(L.contact, ctsHtml(d, e))}${sec(L.langs, langDots(d, e))}${sec(L.skills, pillsHtml(d, e))}${sec(L.avT, avHtml(d, L, e) ? `<div class="av">${avHtml(d, L, e)}</div>` : '')}${sec(L.interests, intHtml(d, L, e))}</aside>`,
+  L10: (d, L, ph, e) => `<main><h1>${e(d.name)}</h1><div class="tt">${e(d.title || '')}</div>${sec('profile', L.profile, d.summary ? `<p>${e(d.summary)}</p>` : '')}${sec('exp', expTitle(d, L), expHtml(d, e))}${sec('edu', L.edu, eduHtml(d, e))}${sec('certs', L.certs, certHtml(d, e))}</main>
+<aside>${ph}${sec('contact', L.contact, ctsHtml(d, e))}${sec('langs', L.langs, langDots(d, e))}${sec('skills', L.skills, pillsHtml(d, e))}${sec('avail', L.avT, avHtml(d, L, e) ? `<div class="av">${avHtml(d, L, e)}</div>` : '')}${sec('interests', L.interests, intHtml(d, L, e))}</aside>`,
 };
 
 /* ── Base CSS (ported verbatim from Appendix A's `.cv` + `.L1`-`.L10`) ──── */
@@ -460,6 +479,8 @@ const BASE_CSS = `
 .cv[dir="rtl"] h1,.cv[dir="rtl"] h3{font-family:var(--fa)!important;font-style:normal!important}
 .cv *{box-sizing:border-box;margin:0;padding:0}
 .cv h1,.cv h3{font-family:var(--h,var(--f))}
+.cv h3{display:flex;align-items:center;gap:7px}
+.cv h3 svg{width:14px;height:14px;flex-shrink:0;color:var(--acc)}
 .cv p{margin:0}
 .cv ul{padding-inline-start:16px;margin-top:4px}
 .cv li{margin-bottom:2px}
@@ -533,6 +554,7 @@ const BASE_CSS = `
 .L4 .tt{font-size:14px;color:var(--acc);font-weight:700;margin:3px 0 6px}
 .L4 .cts{font-size:12px;color:#374151}
 .L4 h3{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#111827;border-bottom:1.5px solid var(--acc);padding-bottom:3px;margin:16px 0 8px}
+.L4 h3 svg{display:none}
 /* 5 Exécutif */
 .L5{padding:58px 62px}
 .L5 header{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:26px}
@@ -551,8 +573,7 @@ const BASE_CSS = `
 .L6 .tt{font-size:15px;color:var(--acc);font-weight:600;margin:3px 0 8px}
 .L6 .cts,.L6 .av{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:11.5px;color:#4B5563}
 .L6 .av{margin-top:4px}
-.L6 h3{font-size:14.5px;font-weight:700;color:var(--acc);margin-bottom:10px;display:flex;align-items:center;gap:9px}
-.L6 h3::before{content:"";width:18px;height:3px;background:var(--acc);border-radius:2px}
+.L6 h3{font-size:14.5px;font-weight:700;color:var(--acc);margin-bottom:10px}
 .L6 .tl .it{position:relative;padding-inline-start:24px;margin-bottom:12px}
 .L6 .tl .it::before{content:"";position:absolute;inset-inline-start:4px;top:9px;bottom:-16px;width:2px;background:var(--mid)}
 .L6 .tl .it::after{content:"";position:absolute;inset-inline-start:0;top:4px;width:10px;height:10px;border-radius:50%;background:#fff;border:2.5px solid var(--acc)}
