@@ -119,6 +119,15 @@ const mixWhite = (hex: string, t: number) => {
   const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(v => Math.round(v + (255 - v) * t));
   return '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
 };
+// Darkens toward black by `t` — used to turn a flat accent-color block (the
+// colonne sidebar, the bandeau header) into a subtle diagonal gradient instead
+// of a single solid fill, which is what makes a template read as a generic
+// free resume-builder background rather than a deliberately designed one.
+const mixBlack = (hex: string, t: number) => {
+  const n = parseInt(hex.slice(1), 16);
+  const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(v => Math.round(v * (1 - t)));
+  return '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
+};
 
 /* ── Layouts (spec §5) ────────────────────────────────────────────────── */
 export interface CVLayoutPhoto { shape: 'rect' | 'circle' | 'rounded' | 'id'; w: number; h: number; }
@@ -464,7 +473,7 @@ const BASE_CSS = `
 .cv .note{font-size:11.5px;color:#6B7280}
 .cv .lvl{font-size:10.5px;font-weight:700;color:var(--acc);background:var(--soft);padding:1px 6px;border-radius:3px;margin-inline-start:7px;white-space:nowrap;display:inline-block;line-height:1.5;vertical-align:1px}
 .cv .pills{display:flex;flex-wrap:wrap;gap:5px}
-.cv .pills span{font-size:11.5px;padding:3px 9px;border-radius:999px;background:var(--soft);color:var(--acc);font-weight:600;line-height:1.4}
+.cv .pills span{font-size:11.5px;padding:3px 9px;border-radius:999px;background:var(--soft);color:var(--acc);font-weight:600;line-height:1.4;border:1px solid var(--mid)}
 .cv .tags{display:flex;flex-wrap:wrap;gap:5px}
 .cv .tags span{border:1px solid #D1D5DB;border-radius:4px;padding:2px 7px;font-size:11.5px;color:#374151}
 .cv .lang{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:5px}
@@ -473,7 +482,7 @@ const BASE_CSS = `
 .cv .dots i.on{background:var(--acc)}
 .cv .ct{display:inline-flex;align-items:center;gap:6px}
 .cv .ct svg{width:12px;height:12px;flex-shrink:0;color:var(--acc)}
-.cv .ph{display:block;object-fit:cover;flex-shrink:0}
+.cv .ph{display:block;object-fit:cover;flex-shrink:0;box-shadow:0 2px 10px rgba(0,0,0,.14)}
 .cv .plain{list-style:none;padding:0}
 .cv .plain li{margin-bottom:3px}
 .cv .s{break-inside:avoid-page}
@@ -491,7 +500,7 @@ const BASE_CSS = `
 .L1 .g2{display:grid;grid-template-columns:1fr 1fr;gap:28px}
 /* 2 Colonne */
 .L2{display:grid;grid-template-columns:262px 1fr}
-.L2 aside{background:var(--acc);color:#fff;padding:42px 26px}
+.L2 aside{background:linear-gradient(165deg,var(--acc),var(--dark));color:#fff;padding:42px 26px}
 .L2 aside .ph{width:122px;height:122px;border-radius:50%;margin:0 auto 20px;border:3px solid rgba(255,255,255,.35)}
 .L2 aside h1{font-size:25px;line-height:1.15;font-weight:700}
 .L2 aside .tt{font-size:13px;opacity:.85;margin:6px 0 4px}
@@ -506,7 +515,7 @@ const BASE_CSS = `
 .L2 main h3::after{content:"";flex:1;height:1px;background:#E5E7EB}
 .L2 main .s{margin-bottom:18px}
 /* 3 Bandeau */
-.L3 header{background:var(--acc);color:#fff;padding:38px 52px 34px;display:flex;align-items:center;gap:26px}
+.L3 header{background:linear-gradient(120deg,var(--acc),var(--dark));color:#fff;padding:38px 52px 34px;display:flex;align-items:center;gap:26px}
 .L3 .ph{width:106px;height:106px;border-radius:50%;border:4px solid rgba(255,255,255,.9)}
 .L3 h1{font-size:31px;font-weight:900;letter-spacing:-.01em;line-height:1.1}
 .L3 .tt{font-size:15px;opacity:.9;margin:3px 0 12px}
@@ -627,7 +636,7 @@ export function generateCVHtml(data: CVTemplateData, style?: Partial<CVStyle>): 
   const renderer = R[layout.cls] || R.L1;
   const body = renderer(data, L, ph, e);
   const dir = data.cvLang === 'ar' ? 'rtl' : 'ltr';
-  const style_ = `--acc:${acc};--soft:${rgba(acc, .1)};--mid:${rgba(acc, .28)};--f:${layout.font};--fa:${layout.arabicFont};${layout.headingFont ? `--h:${layout.headingFont};` : ''}`;
+  const style_ = `--acc:${acc};--dark:${mixBlack(acc, .32)};--soft:${rgba(acc, .1)};--mid:${rgba(acc, .28)};--f:${layout.font};--fa:${layout.arabicFont};${layout.headingFont ? `--h:${layout.headingFont};` : ''}`;
   const title = cvFileName(data).replace(/_/g, ' ');
   return `<!DOCTYPE html><html lang="${data.cvLang || 'fr'}" dir="${dir}"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><title>${e(title)}</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
